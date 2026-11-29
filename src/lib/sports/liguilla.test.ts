@@ -4,7 +4,10 @@ import { attachDondeVer, setDondeVerOverlay } from '@/config/dondeVer';
 import { buildSnapshot } from '@/lib/dondeVer/sheet';
 import {
   buildLiguillaBoard,
+  liguillaEliminated,
   liguillaFixtureTag,
+  liguillaHomeActive,
+  projectNextRound,
   resolveLiguillaPlaceholders,
   roundLabel,
   roundNumberFromLabel,
@@ -188,6 +191,47 @@ describe('liguilla board', () => {
     assert.equal(final.low.abbr, 'ATS');
     assert.equal(final.decidedBy, 'penales');
     assert.equal(board.champion?.abbr, 'ATS');
+    assert.deepEqual(
+      [...liguillaEliminated(board)].sort(),
+      ['AME', 'CAZ', 'GDL', 'LEO', 'MTY', 'PAC', 'TOL']
+    );
+  });
+});
+
+describe('liguilla projection', () => {
+  it('reseeds the current leaders best vs worst for the next round', () => {
+    // Ida: TOL 2–0 ATS, MTY 0–0 AME, PAC 2–1 GDL, LEO 0–4 CAZ.
+    const board = buildLiguillaBoard(
+      played(cuartosPre, { '1': [2, 0], '2': [0, 0], '3': [2, 1], '4': [0, 4] }),
+      new Date('2026-11-28T12:00:00Z')
+    );
+    const p = projectNextRound(board)!;
+    assert.equal(p.round, 'semis');
+    assert.deepEqual(
+      p.pairs.map(([a, b]) => `${a.abbr}-${b.abbr}`),
+      ['CAZ-PAC', 'AME-TOL']
+    );
+    assert.deepEqual(p.out.map((s) => s.abbr), ['GDL', 'ATS', 'MTY', 'LEO']);
+  });
+});
+
+describe('liguilla home mode', () => {
+  it('turns on 3 days before the first leg and stays on until a champion', () => {
+    const at = (iso: string) => buildLiguillaBoard(cuartosPre, new Date(iso));
+    assert.equal(liguillaHomeActive(at('2026-11-21T00:00:00Z'), new Date('2026-11-21T00:00:00Z')), false);
+    assert.equal(liguillaHomeActive(at('2026-11-24T00:00:00Z'), new Date('2026-11-24T00:00:00Z')), true);
+    assert.equal(liguillaHomeActive(at('2027-01-30T00:00:00Z'), new Date('2027-01-30T00:00:00Z')), true);
+    assert.equal(liguillaHomeActive(null), false);
+    assert.equal(liguillaHomeActive(buildLiguillaBoard([], new Date())), false);
+  });
+
+  it('turns off a week after the Final once there is a champion', () => {
+    const board = {
+      rounds: buildLiguillaBoard(cuartosPre, new Date('2026-11-24T00:00:00Z')).rounds,
+      champion: { abbr: 'TOL', name: 'Toluca', seed: 5 },
+    };
+    assert.equal(liguillaHomeActive(board, new Date('2026-12-03T00:00:00Z')), true);
+    assert.equal(liguillaHomeActive(board, new Date('2026-12-08T00:00:00Z')), false);
   });
 });
 

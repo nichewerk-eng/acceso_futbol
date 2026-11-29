@@ -11555,3 +11555,144 @@ a.lq-seed-row:hover {
 .lq-cal-tv .dv-air-key {
   display: block;
 }
+
+/* Home · Liguilla mode */
+.hl-title {
+  margin-top: 0.5rem;
+  font-family: var(--font-oswald), sans-serif;
+  font-size: clamp(3rem, 11vw, 6rem);
+  font-weight: 700;
+  line-height: 0.85;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+}
+
+.hl-series {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .hl-series {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .hl-series {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.hl-series .lq-series-link,
+.hl-series .lq-series {
+  height: 100%;
+}
+
+.hl-proj {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .hl-proj {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 0.9fr);
+  }
+}
+
+.hl-proj-pair,
+.hl-proj-out {
+  padding: 0.85rem 1rem 1rem;
+  border: 1px solid var(--line);
+  background: var(--bg-2);
+}
+
+.hl-proj-pair {
+  border-top: 3px solid var(--signal);
+}
+
+.hl-proj-tag {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.64rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hl-proj-pair .hl-proj-tag {
+  color: var(--signal);
+}
+
+.hl-proj-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.8rem;
+}
+
+.hl-proj-club {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.hl-proj-row .hl-proj-club:last-child {
+  flex-direction: row-reverse;
+}
+
+.hl-proj-abbr {
+  font-family: var(--font-oswald), sans-serif;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.hl-proj-seed {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.64rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.hl-proj-vs {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hl-proj-out-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.9rem;
+  margin-top: 0.8rem;
+}
+
+.hl-proj-out-club {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-oswald), sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-decoration: line-through;
+  opacity: 0.75;
+}
+
+.hero-series {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--signal);
+}

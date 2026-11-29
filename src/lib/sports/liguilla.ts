@@ -537,3 +537,71 @@ export function seriesForFixture(board: LiguillaBoard, fixtureId: string): Ligui
 export function liguillaFixtures(board: LiguillaBoard): Fixture[] {
   return board.rounds.flatMap((r) => r.fixtures);
 }
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Home runs in Liguilla mode from 3 days before the first leg until a week
+ * after the Final; outside that window the regular-season home shows.
+ */
+export function liguillaHomeActive(
+  board: Pick<LiguillaBoard, 'rounds' | 'champion'> | null,
+  now = new Date()
+): boolean {
+  if (!board) return false;
+  const times = board.rounds
+    .flatMap((r) => r.fixtures)
+    .map((f) => Date.parse(f.date))
+    .filter(Number.isFinite);
+  if (!times.length) return false;
+  if (+now < Math.min(...times) - 3 * DAY_MS) return false;
+  return !board.champion || +now < Math.max(...times) + 7 * DAY_MS;
+}
+
+export type LiguillaProjection = {
+  round: LiguillaRound;
+  label: string;
+  /** Better seed first; it hosts the vuelta. */
+  pairs: [LiguillaSide, LiguillaSide][];
+  out: LiguillaSide[];
+};
+
+/**
+ * Next round as it would stand if the current one ended now: leaders go
+ * through (tied global favors the better seed) and are reseeded best vs worst.
+ * Null on the Final or while any cruce is still unknown.
+ */
+export function projectNextRound(board: Pick<LiguillaBoard, 'rounds' | 'current'>): LiguillaProjection | null {
+  const i = LIGUILLA_ROUNDS.indexOf(board.current);
+  const next = LIGUILLA_ROUNDS[i + 1];
+  const round = board.rounds.find((r) => r.round === board.current);
+  if (!next || !round || !round.series.length) return null;
+  const through: LiguillaSide[] = [];
+  const out: LiguillaSide[] = [];
+  for (const s of round.series) {
+    if (!s.high.abbr || !s.low.abbr) return null;
+    const pick = s.winner ?? s.leader ?? 'high';
+    through.push(s[pick]);
+    out.push(s[pick === 'high' ? 'low' : 'high']);
+  }
+  const bySeed = (a: LiguillaSide, b: LiguillaSide) => (a.seed ?? 99) - (b.seed ?? 99);
+  through.sort(bySeed);
+  out.sort(bySeed);
+  const pairs: [LiguillaSide, LiguillaSide][] = [];
+  for (let k = 0; k < through.length / 2; k++) {
+    pairs.push([through[k]!, through[through.length - 1 - k]!]);
+  }
+  return { round: next, label: ROUND_LABEL[next], pairs, out };
+}
+
+/** Clubs knocked out so far. */
+export function liguillaEliminated(board: Pick<LiguillaBoard, 'rounds'>): Set<string> {
+  const out = new Set<string>();
+  for (const r of board.rounds) {
+    for (const s of r.series) {
+      if (s.winner === 'high' && s.low.abbr) out.add(s.low.abbr);
+      if (s.winner === 'low' && s.high.abbr) out.add(s.high.abbr);
+    }
+  }
+  return out;
+}

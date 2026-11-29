@@ -10,6 +10,7 @@ import { LIGUILLA_RULES } from '@/lib/liguillaCopy';
 import { formatKickoffTime } from '@/lib/localTime';
 import {
   legLabel,
+  liguillaEliminated,
   seriesForFixture,
   type LiguillaBoard,
   type LiguillaRoundBoard,
@@ -184,13 +185,7 @@ function CalendarRound({ round, tz }: { round: LiguillaRoundBoard; tz: string })
 }
 
 function Seeds({ board }: { board: LiguillaBoard }) {
-  const out = new Set<string>();
-  for (const r of board.rounds) {
-    for (const s of r.series) {
-      if (s.winner === 'high' && s.low.abbr) out.add(s.low.abbr);
-      if (s.winner === 'low' && s.high.abbr) out.add(s.high.abbr);
-    }
-  }
+  const out = liguillaEliminated(board);
   return (
     <ol className="lq-seeds" data-testid="liguilla-seeds">
       {board.seeds.map((s) => {
