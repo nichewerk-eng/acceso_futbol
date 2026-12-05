@@ -2,186 +2,36 @@
 
 import Link from 'next/link';
 import { ClubLogo } from '@/components/brand/ClubLogo';
-import { DondeVerAir } from '@/components/living-room/DondeVerAir';
+import { DondeVerGuide } from '@/components/living-room/DondeVerGuide';
 import { ligaMxClubIdFromAbbr } from '@/config/ligaMxLogos';
 import { useDeviceTimeZone } from '@/lib/client/useDeviceTimeZone';
+import { useJornadaOverview } from '@/lib/client/useJornadaOverview';
 import { useLiguillaBoard } from '@/lib/client/useLiguillaBoard';
 import { LIGUILLA_RULES } from '@/lib/liguillaCopy';
-import { formatKickoffTime } from '@/lib/localTime';
 import {
-  legLabel,
   liguillaEliminated,
-  seriesForFixture,
   type LiguillaBoard,
   type LiguillaRoundBoard,
 } from '@/lib/sports/liguilla';
 import type { LiguillaPayload } from '@/lib/sports/liguillaBoard';
-import type { Fixture } from '@/lib/sports/types';
-import {
-  fmtDay,
-  fmtDayLong,
-  legStamp,
-  LiguillaBracket,
-  LiguillaMatchCard,
-} from './LiguillaParts';
+import { SeriesCard } from './LiguillaParts';
 
-const STEP_NOTE: Record<LiguillaRoundBoard['state'], string> = {
+const ROUND_NOTE: Record<LiguillaRoundBoard['state'], string> = {
   pending: 'Por jugar',
   active: 'En curso',
   done: 'Sellada',
 };
 
-function dayKeyIn(iso: string, tz: string) {
-  return new Date(iso).toLocaleDateString('en-CA', { timeZone: tz });
-}
-
-function RoundSteps({ board, tz }: { board: LiguillaBoard; tz: string }) {
-  return (
-    <ol className="lq-steps" aria-label="Fases de la Liguilla">
-      {board.rounds.map((r) => (
-        <li
-          key={r.round}
-          className={['lq-step', `is-${r.state}`, r.round === board.current ? 'is-now' : '']
-            .filter(Boolean)
-            .join(' ')}
-        >
-          <a href={`#${r.round}`}>
-            <span className="lq-step-label">{r.label}</span>
-            <span className="lq-step-note">
-              {r.round === board.current && r.state !== 'done' ? 'Ahora · ' : ''}
-              {STEP_NOTE[r.state]}
-              {r.from ? ` · ${fmtDay(r.from, tz)}` : ''}
-            </span>
-          </a>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function TodaySlate({ board, tz }: { board: LiguillaBoard; tz: string }) {
-  const isToday = board.today.length > 0;
-  const games = (isToday ? board.today : board.next)
-    .slice()
-    .sort((a, b) => Number(b.state === 'in') - Number(a.state === 'in') || +new Date(a.date) - +new Date(b.date));
-  const first = games[0];
-  const title = isToday ? 'Juegos de hoy' : 'Próximos juegos';
-  const when = first ? fmtDayLong(first.date, tz) : '';
-
-  return (
-    <section className="lq-section" id="hoy" data-testid="liguilla-hoy">
-      <div className="lq-section-head">
-        <div>
-          <p className="af-tele text-foreground">
-            <span className="text-signal">AF</span>://HOY
-          </p>
-          <h2 className="lq-h2">
-            {title}
-            {when ? <span className="lq-h2-sub"> · {when}</span> : null}
-          </h2>
-        </div>
-        <p className="af-tele">
-          {games.length} partido{games.length === 1 ? '' : 's'} · horario en tu zona
-        </p>
-      </div>
-      {games.length ? (
-        <ul className="lq-match-list">
-          {games.map((f) => (
-            <LiguillaMatchCard key={f.id} f={f} series={seriesForFixture(board, f.id)} board={board} tz={tz} />
-          ))}
-        </ul>
-      ) : (
-        <p className="lq-empty">
-          {board.champion
-            ? `${board.champion.name} es campeón del Apertura 2026.`
-            : 'Sin partidos programados todavía. Las fechas de la siguiente ronda salen al cerrar la actual.'}
-        </p>
-      )}
-    </section>
-  );
-}
-
-function CalendarRow({ f, tz }: { f: Fixture; tz: string }) {
-  const live = f.state === 'in';
-  const done = f.state === 'post';
-  const d = f.dondeVer;
-  const hasTv = Boolean(d?.confirmed && (d.mxChannels?.length || d.usChannels?.length));
-  const leg = legLabel(f.leg);
-  const tbd = Boolean(f.home.placeholder || f.away.placeholder);
-  return (
-    <Link
-      href={`/partido/liga-mx/${f.id}`}
-      className={['lq-cal-row', live ? 'is-live' : '', done ? 'is-done' : ''].filter(Boolean).join(' ')}
-      data-testid={`liguilla-cal-${f.id}`}
-    >
-      <p className="lq-cal-kick">
-        {live ? <span className="hoy-live-dot" aria-hidden /> : null}
-        {done || live ? legStamp(f, tz) : tbd ? 'Por confirmar' : formatKickoffTime(f.date, tz)}
-        {leg ? <span className="lq-cal-leg">{leg}</span> : null}
-      </p>
-      <div className="lq-cal-pair">
-        <span className="lq-cal-side">
-          <ClubLogo
-            abbr={f.home.placeholder ? undefined : f.home.abbreviation}
-            clubId={ligaMxClubIdFromAbbr(f.home.abbreviation)}
-            name={f.home.name}
-            size="sm"
-          />
-          <span>{f.home.placeholder ? f.home.name : f.home.abbreviation}</span>
-        </span>
-        <span className="lq-cal-mid">
-          {live || done ? `${f.home.score ?? 0}–${f.away.score ?? 0}` : 'vs'}
-        </span>
-        <span className="lq-cal-side is-away">
-          <span>{f.away.placeholder ? f.away.name : f.away.abbreviation}</span>
-          <ClubLogo
-            abbr={f.away.placeholder ? undefined : f.away.abbreviation}
-            clubId={ligaMxClubIdFromAbbr(f.away.abbreviation)}
-            name={f.away.name}
-            size="sm"
-          />
-        </span>
-      </div>
-      <p className="lq-cal-venue">{f.venue ?? 'Sede por confirmar'}</p>
-      <div className="lq-cal-tv">
-        {hasTv ? (
-          <DondeVerAir mx={d?.mxChannels} us={d?.usChannels} mxLabel={d?.mx} usLabel={d?.us} />
-        ) : (
-          <p className="dv-pending">Canales por confirmar</p>
-        )}
-      </div>
-    </Link>
-  );
-}
-
-function CalendarRound({ round, tz }: { round: LiguillaRoundBoard; tz: string }) {
-  const days = new Map<string, Fixture[]>();
-  for (const f of round.fixtures) {
-    const k = dayKeyIn(f.date, tz);
-    days.set(k, [...(days.get(k) ?? []), f]);
+function leadLine(board: LiguillaBoard): string {
+  if (board.champion) return `${board.champion.name} es campeón del Apertura 2026.`;
+  const round = board.rounds.find((r) => r.round === board.current);
+  if (!round) return 'Ida y vuelta. Avanza el global. En empate, el mejor sembrado.';
+  const open = round.series.filter((s) => s.status !== 'post' && s.status !== 'tbd').length;
+  if (board.today.length) {
+    return `Hoy se juega${board.today.length === 1 ? '' : 'n'} ${board.today.length} partido${board.today.length === 1 ? '' : 's'} de ${round.label.toLowerCase()}. ${open} serie${open === 1 ? '' : 's'} por definir.`;
   }
-  return (
-    <section className={`lq-cal-round is-${round.state}`} id={round.round}>
-      <header className="lq-cal-round-head">
-        <h3>{round.label}</h3>
-        <p className="af-tele">
-          {round.fixtures.length
-            ? `${round.fixtures.length} partidos · ${STEP_NOTE[round.state]}`
-            : 'Fechas y horarios por confirmar'}
-        </p>
-      </header>
-      {[...days.entries()].map(([k, list]) => (
-        <div key={k} className="lq-cal-day">
-          <p className="lq-cal-day-label">{fmtDayLong(list[0]!.date, tz)}</p>
-          <div className="lq-cal-list">
-            {list.map((f) => (
-              <CalendarRow key={f.id} f={f} tz={tz} />
-            ))}
-          </div>
-        </div>
-      ))}
-    </section>
-  );
+  if (round.state === 'pending') return `${round.label}: cruces y horarios en cuanto cierre la ronda anterior.`;
+  return `${round.label}. ${open} serie${open === 1 ? '' : 's'} por definir. El cuadro completo, de cuartos a la final.`;
 }
 
 function Seeds({ board }: { board: LiguillaBoard }) {
@@ -214,9 +64,38 @@ function Seeds({ board }: { board: LiguillaBoard }) {
   );
 }
 
+function RoundBlock({ round, tz, now }: { round: LiguillaRoundBoard; tz: string; now: boolean }) {
+  return (
+    <section
+      className={['lq-round', now ? 'is-now' : ''].filter(Boolean).join(' ')}
+      id={round.round}
+      data-testid={`liguilla-round-${round.round}`}
+    >
+      <header className="lq-round-head">
+        <h2 className="lq-round-label">{round.label}</h2>
+        <p className="lq-round-note">
+          {now && round.state !== 'done' ? 'Ahora · ' : ''}
+          {ROUND_NOTE[round.state]}
+        </p>
+      </header>
+      {round.series.length ? (
+        <div className="hl-series">
+          {round.series.map((s) => (
+            <SeriesCard key={s.key} series={s} tz={tz} variant="home" />
+          ))}
+        </div>
+      ) : (
+        <p className="lq-round-note">Fechas y cruces en cuanto cierre la ronda anterior.</p>
+      )}
+    </section>
+  );
+}
+
+/** Full cuadro. The series rows are the same cards as the homepage board. */
 export function LiguillaRoom({ initial }: { initial: LiguillaPayload | null }) {
   const board = useLiguillaBoard(initial);
   const tz = useDeviceTimeZone();
+  const { payload: jornada } = useJornadaOverview();
 
   if (!board) {
     return (
@@ -226,80 +105,75 @@ export function LiguillaRoom({ initial }: { initial: LiguillaPayload | null }) {
     );
   }
 
-  const current = board.rounds.find((r) => r.round === board.current);
+  const live = jornada?.live ?? [];
+  const upcoming = jornada?.upcoming ?? [];
+  const postponed = jornada?.postponed ?? [];
+  const showGuide = live.length > 0 || upcoming.length > 0 || postponed.length > 0;
 
   return (
-    <div className="lq-room" data-testid="page-liguilla">
-      <header className="lq-hero">
-        <p className="af-tele text-foreground">
-          <span className="text-signal">AF</span>://LIGUILLA
-        </p>
-        <h1 className="lq-h1">Liguilla Liga MX</h1>
-        <p className="lq-lead">
-          Apertura 2026 ·{' '}
-          {board.champion
-            ? `${board.champion.name} campeón`
-            : current
-              ? `${current.label}${current.state === 'active' ? ' en curso' : ''}`
-              : ''}
-          . Ida y vuelta, marcador global y el canal de cada partido en México y Estados Unidos.
-        </p>
-        <RoundSteps board={board} tz={tz} />
-      </header>
+    <div data-testid="page-liguilla">
+      <div className="hl-board">
+        <div className="hl-board-inner">
+          <header className="hl-board-head">
+            <div className="hl-board-top">
+              <p className="hl-board-kicker">AF://LIGUILLA · APERTURA 2026</p>
+              {showGuide ? (
+                <a href="#donde-ver" className="hl-board-cuadro">
+                  Dónde ver →
+                </a>
+              ) : null}
+            </div>
+            <h1 className="hl-board-title">Liguilla</h1>
+            <p className="hl-board-lead lq-lead">{leadLine(board)}</p>
+            <ol className="lq-index" aria-label="Fases de la Liguilla">
+              {board.rounds.map((r) => (
+                <li key={r.round} className={r.round === board.current ? 'is-now' : undefined}>
+                  <a href={`#${r.round}`}>{r.label}</a>
+                </li>
+              ))}
+            </ol>
+          </header>
 
-      <TodaySlate board={board} tz={tz} />
+          {board.rounds.map((r) => (
+            <RoundBlock key={r.round} round={r} tz={tz} now={r.round === board.current} />
+          ))}
+        </div>
+      </div>
 
-      <section className="lq-section" id="cuadro">
-        <div className="lq-section-head">
-          <div>
-            <p className="af-tele text-foreground">
-              <span className="text-signal">AF</span>://CUADRO
-            </p>
-            <h2 className="lq-h2">Cuadro de la Liguilla</h2>
+      {showGuide ? (
+        <div className="bg-bg-1 px-4 py-12 sm:px-6 sm:py-16">
+          <div className="mx-auto max-w-6xl">
+            <DondeVerGuide
+              jornadaNum={jornada?.number}
+              live={live}
+              upcoming={upcoming}
+              postponed={postponed}
+              tz={tz}
+              showRitual={false}
+            />
           </div>
-          <p className="af-tele">Semis y Final se reacomodan por posición en la tabla</p>
         </div>
-        <LiguillaBracket rounds={board.rounds} champion={board.champion} tz={tz} />
-      </section>
+      ) : null}
 
-      <section className="lq-section" id="calendario">
-        <div className="lq-section-head">
+      <section className="hl-board" id="formato">
+        <div className="hl-board-inner lq-split">
           <div>
-            <p className="af-tele text-foreground">
-              <span className="text-signal">AF</span>://DONDE-VER
-            </p>
-            <h2 className="lq-h2">Horarios y dónde ver</h2>
+            <p className="hl-board-kicker">AF://FORMATO</p>
+            <h2 className="lq-round-label">Cómo se juega</h2>
+            <ul className="lq-rules">
+              {LIGUILLA_RULES.map((r) => (
+                <li key={r.title}>
+                  <strong>{r.title}</strong>
+                  <span>{r.body}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <Link href="/donde-ver" className="af-tele text-signal hover:text-foreground">
-            Guía de canales →
-          </Link>
-        </div>
-        {board.rounds.map((r) => (
-          <CalendarRound key={r.round} round={r} tz={tz} />
-        ))}
-      </section>
-
-      <section className="lq-section lq-split" id="formato">
-        <div>
-          <p className="af-tele text-foreground">
-            <span className="text-signal">AF</span>://FORMATO
-          </p>
-          <h2 className="lq-h2">Cómo se juega</h2>
-          <ul className="lq-rules">
-            {LIGUILLA_RULES.map((r) => (
-              <li key={r.title}>
-                <strong>{r.title}</strong>
-                <span>{r.body}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <div>
-          <p className="af-tele text-foreground">
-            <span className="text-signal">AF</span>://SEMBRADOS
-          </p>
-          <h2 className="lq-h2">Los 8 de la fiesta</h2>
-          <Seeds board={board} />
+          <div>
+            <p className="hl-board-kicker">AF://SEMBRADOS</p>
+            <h2 className="lq-round-label">Los 8 de la fiesta</h2>
+            <Seeds board={board} />
+          </div>
         </div>
       </section>
     </div>

@@ -78,11 +78,11 @@ export default async function LiguillaPage() {
         ]}
       />
       <PulseNav />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 sm:py-12">
+      <main className="w-full flex-1">
         <LiguillaRoom initial={initial} />
 
         {faq.length ? (
-          <section className="dv-faq mt-14" aria-label="Preguntas frecuentes">
+          <section className="dv-faq mx-auto mt-0 w-full max-w-6xl px-4 py-14 sm:px-6" aria-label="Preguntas frecuentes">
             <p className="af-tele text-foreground">
               <span className="text-signal">AF</span>
               ://FAQ
