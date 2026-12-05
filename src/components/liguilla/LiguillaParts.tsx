@@ -5,7 +5,7 @@ import { ClubLogo } from '@/components/brand/ClubLogo';
 import { DondeVerAir } from '@/components/living-room/DondeVerAir';
 import { PartidoLink } from '@/components/partido/PartidoLink';
 import { ligaMxClubIdFromAbbr } from '@/config/ligaMxLogos';
-import { formatKickoffTime } from '@/lib/localTime';
+import { dayKeyInTz, formatKickoffTime } from '@/lib/localTime';
 import { kickHold, kickHoldLabel } from '@/lib/sports/localizeEs';
 import {
   liguillaFixtureTag,
@@ -120,7 +120,127 @@ function SeriesRow({
   );
 }
 
-export function SeriesCard({ series, tz }: { series: LiguillaSeries; tz: string }) {
+function shortKick(iso: string, tz: string): string {
+  try {
+    return new Date(iso).toLocaleTimeString('es-MX', {
+      timeZone: tz,
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    });
+  } catch {
+    return '';
+  }
+}
+
+function shortDate(iso: string, tz: string): string {
+  try {
+    const d = new Date(iso);
+    const wd = d
+      .toLocaleDateString('es-MX', { timeZone: tz, weekday: 'short' })
+      .replace(/\./g, '')
+      .toLowerCase();
+    const day = d.toLocaleDateString('es-MX', { timeZone: tz, day: 'numeric' });
+    const month = d
+      .toLocaleDateString('es-MX', { timeZone: tz, month: 'short' })
+      .replace(/\./g, '')
+      .toLowerCase();
+    return `${wd} ${day} de ${month}`;
+  } catch {
+    return '';
+  }
+}
+
+/** "Ida jue 3 de dic · Vuelta hoy 21:00" */
+function homeLegsLine(series: LiguillaSeries, tz: string): string {
+  const piece = (kind: 'Ida' | 'Vuelta', f: Fixture | null) => {
+    if (!f) return null;
+    if (f.state === 'in') return `${kind} ${isHt(f) ? 'HT' : f.clock || 'en vivo'}`;
+    if (f.state !== 'post' && dayKeyInTz(f.date, tz) === dayKeyInTz(new Date(), tz)) {
+      const time = shortKick(f.date, tz);
+      return time ? `${kind} hoy ${time}` : `${kind} hoy`;
+    }
+    const date = shortDate(f.date, tz);
+    return date ? `${kind} ${date}` : null;
+  };
+  return (
+    [piece('Ida', series.ida), piece('Vuelta', series.vuelta)].filter(Boolean).join(' · ') ||
+    'Fechas por confirmar'
+  );
+}
+
+/** Orange thread only when the global is not level. A tiebreak on position stays unmarked. */
+function carriesAdvantage(series: LiguillaSeries, which: 'high' | 'low') {
+  if (!series.aggregate || series.aggregate.high === series.aggregate.low) return false;
+  return series.leader === which;
+}
+
+function HomeSide({
+  side,
+  series,
+  which,
+}: {
+  side: LiguillaSide;
+  series: LiguillaSeries;
+  which: 'high' | 'low';
+}) {
+  const agg = series.aggregate ? series.aggregate[which] : null;
+  return (
+    <div className="hl-side">
+      <span className={carriesAdvantage(series, which) ? 'hl-mark is-on' : 'hl-mark'} aria-hidden />
+      {side.abbr ? (
+        <ClubLogo
+          abbr={side.abbr}
+          clubId={ligaMxClubIdFromAbbr(side.abbr)}
+          name={side.name}
+          size="sm"
+        />
+      ) : (
+        <span className="hl-crest-gap" aria-hidden />
+      )}
+      <span className="hl-seed">{side.seed ? `${side.seed}º` : ''}</span>
+      <span className="hl-abbr">{side.abbr ?? '—'}</span>
+      <span className="hl-name">{side.name}</span>
+      <span className="hl-num">{legGoals(series.ida, side.abbr)}</span>
+      <span className="hl-num">{legGoals(series.vuelta, side.abbr)}</span>
+      <span className="hl-num">{agg ?? '–'}</span>
+    </div>
+  );
+}
+
+function HomeSeries({ series, tz }: { series: LiguillaSeries; tz: string }) {
+  const live = series.status === 'live';
+  return (
+    <article className="hl-card" data-testid={`liguilla-series-${series.key}`}>
+      <header className="hl-card-head">
+        <span className={live ? 'hl-status is-live' : 'hl-status'}>
+          {STATUS_LABEL[series.status]}
+        </span>
+        <span className="hl-legs">{homeLegsLine(series, tz)}</span>
+      </header>
+      <div className="hl-rule" />
+      <div className="hl-cols" aria-hidden>
+        <span>Ida</span>
+        <span>Vta</span>
+        <span>Gbl</span>
+      </div>
+      <HomeSide side={series.high} series={series} which="high" />
+      <HomeSide side={series.low} series={series} which="low" />
+      <div className="hl-rule hl-rule-end" />
+      <p className="hl-verdict">{series.verdict}</p>
+    </article>
+  );
+}
+
+export function SeriesCard({
+  series,
+  tz,
+  variant = 'board',
+}: {
+  series: LiguillaSeries;
+  tz: string;
+  variant?: 'board' | 'home';
+}) {
   const { ida, vuelta } = series;
   const live = series.status === 'live';
   const focus =
@@ -132,7 +252,10 @@ export function SeriesCard({ series, tz }: { series: LiguillaSeries; tz: string 
     .filter(Boolean)
     .join(' · ');
 
-  const body = (
+  const body =
+    variant === 'home' ? (
+      <HomeSeries series={series} tz={tz} />
+    ) : (
     <article
       className={[
         'lq-series',

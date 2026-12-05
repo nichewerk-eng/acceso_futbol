@@ -98,39 +98,39 @@ export function HomeLiguilla({ board }: { board: LiguillaBoard }) {
   const upcoming = jornada?.upcoming ?? [];
   const postponed = jornada?.postponed ?? [];
 
+  const showGuide = live.length > 0 || upcoming.length > 0 || postponed.length > 0;
+
   return (
-    <section
-      id="liguilla"
-      data-testid="home-liguilla"
-      className="border-b border-line bg-bg-1 px-4 py-12 sm:px-6 sm:py-16"
-    >
-      <div className="mx-auto max-w-6xl">
-        <header className="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div>
-            <p className="af-tele text-foreground">
-              <span className="text-signal">AF</span>://LIGUILLA · APERTURA 2026
-            </p>
-            <h2 className="hl-title" data-testid="home-liguilla-title">
+    <section id="liguilla" data-testid="home-liguilla" className="border-b border-line">
+      <div className="hl-board">
+        <div className="hl-board-inner">
+          <header className="hl-board-head">
+            <div className="hl-board-top">
+              <p className="hl-board-kicker">AF://LIGUILLA · APERTURA 2026</p>
+              <Link href="/liguilla" className="hl-board-cuadro" data-testid="home-liguilla-cta">
+                Cuadro completo →
+              </Link>
+            </div>
+            <h2 className="hl-board-title" data-testid="home-liguilla-title">
               {board.champion ? 'Campeón' : round?.label ?? 'Liguilla'}
             </h2>
-            <p className="mt-3 max-w-xl text-sm leading-6 text-muted">{leadLine(board)}</p>
-          </div>
-          <Link href="/liguilla" className="af-cta !py-2 justify-self-start" data-testid="home-liguilla-cta">
-            Cuadro completo
-          </Link>
-        </header>
+            <p className="hl-board-lead">{leadLine(board)}</p>
+          </header>
 
-        {round && round.series.length ? (
-          <div className="hl-series" data-testid="home-liguilla-series">
-            {round.series.map((s) => (
-              <SeriesCard key={s.key} series={s} tz={tz} />
-            ))}
-          </div>
-        ) : null}
+          {round && round.series.length ? (
+            <div className="hl-series" data-testid="home-liguilla-series">
+              {round.series.map((s) => (
+                <SeriesCard key={s.key} series={s} tz={tz} variant="home" />
+              ))}
+            </div>
+          ) : null}
+        </div>
+      </div>
 
-        <div className="mt-12 space-y-12">
+      <div className="bg-bg-1 px-4 py-12 sm:px-6 sm:py-16">
+        <div className="mx-auto max-w-6xl space-y-12">
           <Projection board={board} />
-          {live.length > 0 || upcoming.length > 0 || postponed.length > 0 ? (
+          {showGuide ? (
             <DondeVerGuide
               jornadaNum={jornada?.number}
               live={live}
