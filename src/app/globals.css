@@ -4958,6 +4958,11 @@ a.af-club-btn {
   object-fit: contain;
 }
 
+.dv-chip[data-channel='univision'] img,
+.dv-chip[data-channel='azteca-7'] img {
+  height: calc(0.82rem * 1.15);
+}
+
 .dv-chip.is-invert img {
   filter: invert(1);
 }
@@ -4970,6 +4975,11 @@ a.af-club-btn {
   [data-testid='section-donde-ver'] .dv-chip img {
     height: 0.615rem;
     max-width: 2.55rem;
+  }
+
+  [data-testid='section-donde-ver'] .dv-chip[data-channel='univision'] img,
+  [data-testid='section-donde-ver'] .dv-chip[data-channel='azteca-7'] img {
+    height: calc(0.615rem * 1.15);
   }
 }
 
@@ -5937,6 +5947,11 @@ a.lead-team:hover {
     max-width: 3.1rem;
   }
 
+  .dv-chip[data-channel='univision'] img,
+  .dv-chip[data-channel='azteca-7'] img {
+    height: calc(0.72rem * 1.15);
+  }
+
   .dv-air-key {
     display: none;
   }
@@ -6016,6 +6031,21 @@ a.lead-team:hover {
   [data-channel='estrella-tv']
 ) {
   height: 1rem;
+}
+
+:is(
+  .tv-channel,
+  .tv-inline .tv-channel,
+  .tv-inline .tv-channel-compact,
+  .tv-inline-desk .tv-channel,
+  .tv-inline-desk .tv-channel-compact,
+  .hero-band-tv .tv-inline .tv-channel,
+  .hero-band-tv .tv-inline .tv-channel-compact,
+  .hero-stage-tv .tv-channel,
+  .lc-match-tv.tv-inline-desk .tv-channel,
+  .lc-match-tv.tv-inline-desk .tv-channel-compact
+):is([data-channel='azteca-7'], [data-channel='univision']) {
+  height: calc(1rem * 1.15);
 }
 
 :is(
@@ -6125,6 +6155,74 @@ a.lead-team:hover {
   .hero-band-tv .tv-inline-desk .tv-channel[data-channel='claro-sports'],
   .hero-stage-tv.tv-inline .tv-channel[data-channel='claro-sports'] {
     height: 0.875rem;
+  }
+}
+
+/* Juegos de hoy stage marks use the Dónde ver chip size. */
+.hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact {
+  height: 0.82rem;
+}
+
+.hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact .tv-channel-logo {
+  height: 0.82rem;
+  max-height: none;
+  width: auto;
+  max-width: 3.4rem;
+}
+
+.hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact[data-channel='univision'],
+.hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact[data-channel='azteca-7'] {
+  height: calc(0.82rem * 1.15);
+}
+
+.hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact[data-channel='univision'] .tv-channel-logo,
+.hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact[data-channel='azteca-7'] .tv-channel-logo {
+  height: calc(0.82rem * 1.15);
+}
+
+@media (max-width: 767px) {
+  .hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact {
+    height: 0.615rem;
+  }
+
+  .hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact .tv-channel-logo {
+    height: 0.615rem;
+    max-width: 2.55rem;
+  }
+
+  .hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact[data-channel='univision'],
+  .hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact[data-channel='azteca-7'] {
+    height: calc(0.615rem * 1.15);
+  }
+
+  .hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact[data-channel='univision'] .tv-channel-logo,
+  .hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact[data-channel='azteca-7'] .tv-channel-logo {
+    height: calc(0.615rem * 1.15);
+  }
+}
+
+@media (min-width: 768px) {
+  .hero-stage-tv.tv-inline {
+    gap: 0.22rem 0.34rem;
+  }
+
+  .hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact {
+    height: 0.72rem;
+  }
+
+  .hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact .tv-channel-logo {
+    height: 0.72rem;
+    max-width: 3.1rem;
+  }
+
+  .hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact[data-channel='univision'],
+  .hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact[data-channel='azteca-7'] {
+    height: calc(0.72rem * 1.15);
+  }
+
+  .hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact[data-channel='univision'] .tv-channel-logo,
+  .hero-stage-tv.tv-inline-desk .tv-channel.tv-channel-compact[data-channel='azteca-7'] .tv-channel-logo {
+    height: calc(0.72rem * 1.15);
   }
 }
 
@@ -11808,103 +11906,6 @@ a.lq-seed-row:hover {
   .hl-side {
     gap: 8px;
   }
-}
-
-.hl-proj {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0.75rem;
-}
-
-@media (min-width: 768px) {
-  .hl-proj {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 0.9fr);
-  }
-}
-
-.hl-proj-pair,
-.hl-proj-out {
-  padding: 0.85rem 1rem 1rem;
-  border: 1px solid var(--line);
-  background: var(--bg-2);
-}
-
-.hl-proj-pair {
-  border-top: 3px solid var(--signal);
-}
-
-.hl-proj-tag {
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 0.64rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.hl-proj-pair .hl-proj-tag {
-  color: var(--signal);
-}
-
-.hl-proj-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.75rem;
-  margin-top: 0.8rem;
-}
-
-.hl-proj-club {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  min-width: 0;
-}
-
-.hl-proj-row .hl-proj-club:last-child {
-  flex-direction: row-reverse;
-}
-
-.hl-proj-abbr {
-  font-family: var(--font-oswald), sans-serif;
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.hl-proj-seed {
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 0.64rem;
-  font-weight: 600;
-  color: var(--muted);
-}
-
-.hl-proj-vs {
-  font-family: var(--font-plex-mono), monospace;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.hl-proj-out-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 0.9rem;
-  margin-top: 0.8rem;
-}
-
-.hl-proj-out-club {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-family: var(--font-oswald), sans-serif;
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--muted);
-  text-decoration: line-through;
-  opacity: 0.75;
 }
 
 .hero-series {
