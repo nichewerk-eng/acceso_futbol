@@ -3,7 +3,11 @@
 import { useEffect, useState } from 'react';
 import type { Story } from '@/lib/news/types';
 import { useGamesOfDay } from '@/lib/client/useGamesOfDay';
+import { useLiguillaBoard } from '@/lib/client/useLiguillaBoard';
+import { liguillaHomeActive } from '@/lib/sports/liguilla';
+import type { LiguillaPayload } from '@/lib/sports/liguillaBoard';
 import { ClubsNav } from '@/components/club/ClubsNav';
+import { HomeLiguilla } from '@/components/liguilla/HomeLiguilla';
 import { SiteFooter } from '@/components/home/SiteFooter';
 import { EngagementDock } from './EngagementDock';
 import { JornadaRecap } from './JornadaRecap';
@@ -12,10 +16,12 @@ import { PulseNav } from './PulseNav';
 import { ShowStrip } from './ShowStrip';
 import { StoriesRail } from './StoriesRail';
 
-export function PulseHome() {
+export function PulseHome({ initialLiguilla = null }: { initialLiguilla?: LiguillaPayload | null }) {
   const [leadStory, setLeadStory] = useState<Story | null>(null);
   const { payload } = useGamesOfDay();
   const source = payload?.source;
+  const liguilla = useLiguillaBoard(initialLiguilla);
+  const liguillaMode = liguillaHomeActive(liguilla);
 
   useEffect(() => {
     let cancelled = false;
@@ -44,14 +50,20 @@ export function PulseHome() {
     >
       <PulseNav />
       <main className="flex-1" data-testid="pulse-main">
-        <PulseHero leadStory={leadStory} />
-        <div className="border-b border-line px-4 py-10 sm:px-6">
-          <div className="mx-auto max-w-6xl">
-            <ClubsNav />
-          </div>
-        </div>
-        {/* Cabina / Acceso Radio — hidden until scripts are ready */}
-        <JornadaRecap />
+        <PulseHero leadStory={leadStory} liguilla={liguillaMode ? liguilla : null} />
+        {liguillaMode && liguilla ? (
+          <HomeLiguilla board={liguilla} />
+        ) : (
+          <>
+            <div className="border-b border-line px-4 py-10 sm:px-6">
+              <div className="mx-auto max-w-6xl">
+                <ClubsNav />
+              </div>
+            </div>
+            {/* Cabina / Acceso Radio — hidden until scripts are ready */}
+            <JornadaRecap />
+          </>
+        )}
         <StoriesRail />
         <ShowStrip />
         {source && (

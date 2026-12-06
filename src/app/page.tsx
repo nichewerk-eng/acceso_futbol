@@ -14,6 +14,8 @@ import {
 } from '@/lib/seo';
 import { liveStampLabel } from '@/lib/sports/liveStamp';
 import { getJornadaOverview, type JornadaOverview } from '@/lib/sports/jornada';
+import { liguillaHomeActive } from '@/lib/sports/liguilla';
+import { getLiguillaBoard } from '@/lib/sports/liguillaBoard';
 import type { Fixture } from '@/lib/sports/types';
 
 // ISR: crawlable jornada board refreshes a couple times/min; live scores hydrate client-side.
@@ -91,7 +93,11 @@ function HomeJornadaCrawl({ jornada }: { jornada: JornadaOverview }) {
 }
 
 export default async function RootPage() {
-  const jornada = await getJornadaOverview().catch(() => null);
+  const [jornada, liguilla] = await Promise.all([
+    getJornadaOverview().catch(() => null),
+    getLiguillaBoard().catch(() => null),
+  ]);
+  const liguillaMode = liguillaHomeActive(liguilla);
   const fixtures = jornada
     ? [...jornada.live, ...jornada.played, ...jornada.upcoming, ...(jornada.postponed ?? [])]
     : [];
@@ -113,12 +119,18 @@ export default async function RootPage() {
       />
       {/* Crawlable SSR shell — PulseHome is client-hydrated for the live experience. */}
       <section className="sr-only" aria-label="Acceso Futbol">
-        <h1>Acceso Futbol — quién juega, resultados y dónde ver Liga MX</h1>
+        <h1>
+          {liguillaMode
+            ? 'Acceso Futbol — Liguilla Liga MX: resultados, marcador global y dónde ver'
+            : 'Acceso Futbol — quién juega, resultados y dónde ver Liga MX'}
+        </h1>
         <p>
-          Quién juega hoy, quién va ganando, horarios y dónde ver cada partido de Liga MX en
-          México y Estados Unidos.
+          {liguillaMode
+            ? 'Liguilla del Apertura 2026: series de ida y vuelta, marcador global en vivo, horarios y dónde ver cada partido en México y Estados Unidos.'
+            : 'Quién juega hoy, quién va ganando, horarios y dónde ver cada partido de Liga MX en México y Estados Unidos.'}
         </p>
         <nav aria-label="Secciones principales">
+          {liguillaMode ? <Link href="/liguilla">Liguilla Liga MX — cuadro, resultados y horarios</Link> : null}
           <Link href="/horarios">Horarios Liga MX — calendario Apertura 2026</Link>
           <Link href="/liga-mx">Liga MX — resultados, jornada y tabla</Link>
           <Link href="/club">Clubes Liga MX — salas</Link>
@@ -126,7 +138,7 @@ export default async function RootPage() {
           <Link href="/donde-ver">Dónde ver la Liga MX hoy</Link>
           <Link href="/quiniela">Quiniela Liga MX</Link>
           <Link href="/club/el-tri">El Tri — calendario y amistosos</Link>
-          <Link href="/once">Once de la jornada</Link>
+          {liguillaMode ? null : <Link href="/once">Once de la jornada</Link>}
           <Link href="/tabla">Tabla de posiciones Liga MX</Link>
           <Link href="/toma">Toma — el show del día</Link>
           <Link href="/nosotros">Quiénes somos</Link>
@@ -145,7 +157,7 @@ export default async function RootPage() {
         </nav>
         {jornada ? <HomeJornadaCrawl jornada={jornada} /> : null}
       </section>
-      <PulseHome />
+      <PulseHome initialLiguilla={liguilla} />
     </>
   );
 }

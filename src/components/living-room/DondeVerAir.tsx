@@ -33,6 +33,7 @@ function AirCell({
               <li
                 key={id}
                 className={['dv-chip', invert ? 'is-invert' : ''].join(' ')}
+                data-channel={id}
                 title={ch.label}
               >
                 {ch.src ? (

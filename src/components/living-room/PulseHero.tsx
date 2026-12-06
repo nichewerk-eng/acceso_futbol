@@ -14,6 +14,7 @@ import { competitionBandTag, leaguePath, mexicoDayKey, shiftDayKey } from '@/lib
 import type { Story } from '@/lib/news/types';
 import type { DayGame } from '@/lib/sports';
 import { kickHold, kickHoldLabel } from '@/lib/sports/localizeEs';
+import { seriesForFixture, type LiguillaBoard } from '@/lib/sports/liguilla';
 import { formatKickoffTime } from '@/lib/localTime';
 
 function showDondeVer(g: Pick<DayGame, 'state' | 'dondeVer'>) {
@@ -27,6 +28,8 @@ function showDondeVer(g: Pick<DayGame, 'state' | 'dondeVer'>) {
 
 type Props = {
   leadStory: Story | null;
+  /** Set while the home runs in Liguilla mode: seeds and global score replace W-D-L. */
+  liguilla?: LiguillaBoard | null;
 };
 
 function kickLabel(iso: string, tz: string) {
@@ -127,11 +130,32 @@ function bandMeta(
   };
 }
 
-export function PulseHero({ leadStory }: Props) {
+export function PulseHero({ leadStory, liguilla = null }: Props) {
   const { payload, loading } = useGamesOfDay();
   const { payload: jornada } = useJornadaOverview();
   const { recordFor } = useLigaMxRecords();
   const userTz = useDeviceTimeZone();
+
+  const seriesOf = (g: DayGame) =>
+    liguilla && g.league === 'liga-mx' ? seriesForFixture(liguilla, g.id) : null;
+  const sideNote = (g: DayGame, abbr: string) => {
+    if (g.league !== 'liga-mx') return null;
+    if (seriesOf(g)) {
+      const seed = liguilla?.seeds.find((s) => s.abbr === abbr);
+      return seed ? { text: `${seed.seed}º general`, title: 'Lugar en la tabla general' } : null;
+    }
+    const record = recordFor(abbr);
+    return record ? { text: record, title: 'Ganados-Empatados-Perdidos' } : null;
+  };
+  /** Global from this leg's home/away order, e.g. "Global 0–2". */
+  const globalShort = (g: DayGame) => {
+    const s = seriesOf(g);
+    if (!s?.aggregate) return null;
+    const homeIsHigh = s.high.abbr === g.home.abbreviation;
+    const h = homeIsHigh ? s.aggregate.high : s.aggregate.low;
+    const a = homeIsHigh ? s.aggregate.low : s.aggregate.high;
+    return `Global ${h}–${a}`;
+  };
 
   const games = useMemo(() => {
     const list = payload?.games ?? [];
@@ -150,12 +174,13 @@ export function PulseHero({ leadStory }: Props) {
   const paperGames = played.length > 0 ? games.filter((g) => g.state !== 'post') : games;
   const liveCount = paperGames.filter((g) => g.state === 'in').length;
   const stage = paperGames.find((g) => g.state === 'in') ?? paperGames[0] ?? null;
-  const stageTag = stage ? competitionBandTag(stage.league, stage.jornada) : null;
+  const stageTag = stage ? competitionBandTag(stage.league, stage.jornada, stage.leg) : null;
   const upcoming = Boolean(payload?.upcoming);
   const todayKey = mexicoDayKey();
   const slateKey = payload?.dayKey;
   const headline = slateHeadline(slateKey, upcoming, todayKey);
   const stageMeta = stage ? bandMeta(stage, userTz, upcoming, slateKey, todayKey) : null;
+  const stageSeries = stage ? seriesOf(stage) : null;
 
   return (
     <section
@@ -226,12 +251,12 @@ export function PulseHero({ leadStory }: Props) {
                       className="hero-stage-crest"
                     />
                     <p className="hero-stage-name">{stage.home.name}</p>
-                    {stage.league === 'liga-mx' && recordFor(stage.home.abbreviation) ? (
+                    {sideNote(stage, stage.home.abbreviation) ? (
                       <p
                         className="hero-record hero-stage-record-crest"
-                        title="Ganados-Empatados-Perdidos"
+                        title={sideNote(stage, stage.home.abbreviation)?.title}
                       >
-                        {recordFor(stage.home.abbreviation)}
+                        {sideNote(stage, stage.home.abbreviation)?.text}
                       </p>
                     ) : null}
                   </div>
@@ -239,12 +264,12 @@ export function PulseHero({ leadStory }: Props) {
                     <p className="hero-stage-abbr group-hover:text-signal">
                       {stage.home.abbreviation}
                     </p>
-                    {stage.league === 'liga-mx' && recordFor(stage.home.abbreviation) ? (
+                    {sideNote(stage, stage.home.abbreviation) ? (
                       <p
                         className="hero-record hero-stage-record-abbr"
-                        title="Ganados-Empatados-Perdidos"
+                        title={sideNote(stage, stage.home.abbreviation)?.title}
                       >
-                        {recordFor(stage.home.abbreviation)}
+                        {sideNote(stage, stage.home.abbreviation)?.text}
                       </p>
                     ) : null}
                   </div>
@@ -265,12 +290,12 @@ export function PulseHero({ leadStory }: Props) {
                       className="hero-stage-crest"
                     />
                     <p className="hero-stage-name">{stage.away.name}</p>
-                    {stage.league === 'liga-mx' && recordFor(stage.away.abbreviation) ? (
+                    {sideNote(stage, stage.away.abbreviation) ? (
                       <p
                         className="hero-record hero-stage-record-crest"
-                        title="Ganados-Empatados-Perdidos"
+                        title={sideNote(stage, stage.away.abbreviation)?.title}
                       >
-                        {recordFor(stage.away.abbreviation)}
+                        {sideNote(stage, stage.away.abbreviation)?.text}
                       </p>
                     ) : null}
                   </div>
@@ -278,18 +303,24 @@ export function PulseHero({ leadStory }: Props) {
                     <p className="hero-stage-abbr group-hover:text-signal">
                       {stage.away.abbreviation}
                     </p>
-                    {stage.league === 'liga-mx' && recordFor(stage.away.abbreviation) ? (
+                    {sideNote(stage, stage.away.abbreviation) ? (
                       <p
                         className="hero-record hero-stage-record-abbr"
-                        title="Ganados-Empatados-Perdidos"
+                        title={sideNote(stage, stage.away.abbreviation)?.title}
                       >
-                        {recordFor(stage.away.abbreviation)}
+                        {sideNote(stage, stage.away.abbreviation)?.text}
                       </p>
                     ) : null}
                   </div>
                 </div>
               </div>
             </div>
+
+            {stageSeries ? (
+              <p className="hero-series mt-4 text-center" data-testid="hero-stage-series">
+                {stageSeries.verdict}
+              </p>
+            ) : null}
 
             <div className="hero-stage-foot mt-4">
               <p className="af-tele text-muted">
@@ -354,7 +385,10 @@ export function PulseHero({ leadStory }: Props) {
               .map((g) => {
                 const meta = bandMeta(g, userTz, upcoming, slateKey, todayKey);
                 const href = `/partido/${leaguePath(g.league)}/${g.id}`;
-                const compTag = competitionBandTag(g.league, g.jornada);
+                const global = globalShort(g);
+                const compTag = [competitionBandTag(g.league, g.jornada, g.leg), global]
+                  .filter(Boolean)
+                  .join(' · ');
                 return (
                   <Link
                     key={`${g.league}-${g.id}`}
@@ -382,9 +416,9 @@ export function PulseHero({ leadStory }: Props) {
                             logoUrl={g.home.logo}
                             size="sm"
                           />
-                          {g.league === 'liga-mx' && recordFor(g.home.abbreviation) ? (
-                            <span className="hero-record" title="Ganados-Empatados-Perdidos">
-                              {recordFor(g.home.abbreviation)}
+                          {sideNote(g, g.home.abbreviation) ? (
+                            <span className="hero-record" title={sideNote(g, g.home.abbreviation)?.title}>
+                              {sideNote(g, g.home.abbreviation)?.text}
                             </span>
                           ) : null}
                         </span>
@@ -424,9 +458,9 @@ export function PulseHero({ leadStory }: Props) {
                             logoUrl={g.away.logo}
                             size="sm"
                           />
-                          {g.league === 'liga-mx' && recordFor(g.away.abbreviation) ? (
-                            <span className="hero-record" title="Ganados-Empatados-Perdidos">
-                              {recordFor(g.away.abbreviation)}
+                          {sideNote(g, g.away.abbreviation) ? (
+                            <span className="hero-record" title={sideNote(g, g.away.abbreviation)?.title}>
+                              {sideNote(g, g.away.abbreviation)?.text}
                             </span>
                           ) : null}
                         </span>
