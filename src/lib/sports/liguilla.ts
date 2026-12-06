@@ -292,8 +292,9 @@ function buildSeries(round: LiguillaRound, index: number, slot: Slot, pool: Fixt
   const legs = pool.filter((f) => fixtureMatchesSlot(f, slot));
   const { ida, vuelta } = orderLegs(legs, slot);
   const key = `${round}-${index + 1}`;
-  const known = Boolean(high.abbr && low.abbr);
   const final = round === 'final';
+  const named = [high, low].filter((s) => s.abbr);
+  const waiting = [high, low].find((s) => !s.abbr);
 
   const base: LiguillaSeries = {
     key,
@@ -309,7 +310,14 @@ function buildSeries(round: LiguillaRound, index: number, slot: Slot, pool: Fixt
     verdict: round === 'semis' ? 'Se define en cuartos' : 'Se define en semifinales',
     decidedBy: null,
   };
-  if (!known) return base;
+  if (named.length === 0) return base;
+  if (waiting) {
+    return {
+      ...base,
+      status: 'pre',
+      verdict: `${named.map((s) => s.abbr).join(' · ')} clasificado · ${waiting.name}`,
+    };
+  }
 
   const kicked = [ida, vuelta].filter(
     (f): f is Fixture => Boolean(f && (f.state === 'in' || f.state === 'post'))
@@ -386,6 +394,50 @@ function survivors(series: LiguillaSeries[], seeds: LiguillaSeed[]): LiguillaSid
     .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99));
 }
 
+/** One sealed semifinalist belongs on the final before the other series ends. */
+function finalSlot(semis: LiguillaSeries[], seeds: LiguillaSeed[]): { slot: Slot; alive: LiguillaSide[] | null } {
+  const alive = survivors(semis, seeds);
+  if (alive) return { slot: rankSlots([[1, 2]], alive)[0]!, alive };
+
+  const known = semis
+    .map((s) => (s.winner === 'high' ? s.high : s.winner === 'low' ? s.low : null))
+    .filter((s): s is LiguillaSide => Boolean(s?.abbr))
+    .map((s) => seedSide(seeds, s.abbr!))
+    .sort((a, b) => (a.seed ?? 99) - (b.seed ?? 99));
+  if (known.length === 0) return { slot: rankSlots([[1, 2]], null)[0]!, alive: null };
+
+  const pending = semis
+    .filter((s) => s.winner == null)
+    .map((s): LiguillaSide => {
+      const pair = [s.high.abbr, s.low.abbr].filter(Boolean).join('–');
+      return { abbr: null, name: pair ? `Ganador ${pair}` : 'Por definir', seed: null };
+    });
+  const possible = semis.flatMap((s) => {
+    if (s.winner === 'high') return s.high.seed != null ? [s.high.seed] : [];
+    if (s.winner === 'low') return s.low.seed != null ? [s.low.seed] : [];
+    return [s.high.seed, s.low.seed].filter((n): n is number => n != null);
+  });
+  let lockedHigh: LiguillaSide | undefined;
+  let lockedLow: LiguillaSide | undefined;
+  const loose: LiguillaSide[] = [];
+  for (const side of known) {
+    const others = possible.filter((n) => n !== side.seed);
+    const seed = side.seed ?? 99;
+    if (others.length > 0 && others.every((n) => seed < n)) lockedHigh = side;
+    else if (others.length > 0 && others.every((n) => seed > n)) lockedLow = side;
+    else loose.push(side);
+  }
+  const rest = [...loose, ...pending];
+  return {
+    slot: {
+      high: lockedHigh ?? rest.shift() ?? tbdSide(1),
+      low: lockedLow ?? rest.shift() ?? tbdSide(2),
+      ranks: [1, 2],
+    },
+    alive: null,
+  };
+}
+
 function rankSlots(ranks: [number, number][], alive: LiguillaSide[] | null): Slot[] {
   return ranks.map(([hi, lo]) => ({
     high: alive?.[hi - 1] ?? tbdSide(hi),
@@ -444,11 +496,9 @@ function seriesBoard(fixtures: Fixture[], seeds: LiguillaSeed[]) {
     sfAlive
   ).map((s, i) => buildSeries('semis', i, s, inRound(pool, 'semis')));
 
-  const finalAlive = survivors(semis, seeds);
+  const { slot: finalPair, alive: finalAlive } = finalSlot(semis, seeds);
   pool = fillRound(pool, 'final', finalAlive);
-  const final = rankSlots([[1, 2]], finalAlive).map((s, i) =>
-    buildSeries('final', i, s, inRound(pool, 'final'))
-  );
+  const final = [finalPair].map((s, i) => buildSeries('final', i, s, inRound(pool, 'final')));
 
   return { pool, byRound: { cuartos, semis, final } as Record<LiguillaRound, LiguillaSeries[]> };
 }

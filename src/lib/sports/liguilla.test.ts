@@ -165,6 +165,32 @@ describe('liguilla board', () => {
     assert.equal(board.nextDayKey, '2026-12-01');
   });
 
+  it('shows a sealed semifinalist on the final while the other series is open', () => {
+    const qf = played(cuartosPre, {
+      '1': [2, 0],
+      '5': [2, 2],
+      '2': [0, 0],
+      '6': [0, 2],
+      '3': [2, 1],
+      '7': [4, 1],
+      '4': [0, 4],
+      '8': [2, 2],
+    });
+    const sf = [
+      leg('s1', SF, 1, '2026-12-04T03:00:00Z', 'MTY', 'GDL', 'post', [0, 0]),
+      leg('s2', SF, 2, '2026-12-07T02:07:00Z', 'GDL', 'MTY'),
+      leg('s3', SF, 1, '2026-12-03T02:00:00Z', 'TOL', 'CAZ', 'post', [2, 1]),
+      leg('s4', SF, 2, '2026-12-06T03:00:00Z', 'CAZ', 'TOL', 'post', [2, 0]),
+    ];
+    const board = buildLiguillaBoard([...qf, ...sf], new Date('2026-12-06T21:00:00Z'));
+    const final = board.rounds[2]!.series[0]!;
+    assert.equal(final.high.abbr, 'CAZ');
+    assert.equal(final.high.name, 'Cruz Azul');
+    assert.equal(final.low.abbr, null);
+    assert.equal(final.low.name, 'Ganador GDL–MTY');
+    assert.match(final.verdict, /CAZ clasificado · Ganador GDL–MTY/);
+  });
+
   it('decides a tied final on penalties and crowns a champion', () => {
     // Seeds 1–4 survive cuartos → semis GDL–ATS, CAZ–AME.
     const qf = played(cuartosPre, {
